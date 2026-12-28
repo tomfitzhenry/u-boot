@@ -11,17 +11,16 @@ on:
         required: false
         default: ""
       dry_run:
-        description: "Build and test the rebased weave without pushing"
+        description: "Build and test the rebased integration without pushing"
         required: false
         type: boolean
         default: false
 
 permissions:
   contents: write
-  issues: write
 
 concurrency:
-  group: loom-upstream-rebase
+  group: upstream-rebase
   cancel-in-progress: false
 
 jobs:
@@ -41,7 +40,7 @@ jobs:
       - name: Nix cache
         uses: Mic92/hestia@v3
 
-      - name: Fetch all origin feature branches and upstream U-Boot
+      - name: Fetch all origin branches and upstream U-Boot
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -49,53 +48,23 @@ jobs:
           git remote add uboot-upstream https://github.com/u-boot/u-boot.git || true
           git fetch --tags uboot-upstream main
 
-      - name: Rebase feature branches and weave lab/integration with git-loom
-        id: rebase
+      - name: Replay feature branches and rebuild lab/integration
         run: |
           TARGET_REF="${{ inputs.upstream_ref }}"
           if [ -z "$TARGET_REF" ]; then
             TARGET_REF="$(git describe --tags --abbrev=0 uboot-upstream/main)"
           fi
-          echo "target_ref=$TARGET_REF" >> "$GITHUB_OUTPUT"
-          nix flake check path:./loom -L
-          nix develop path:./loom#default --command ./loom/weave.sh rebase "$TARGET_REF"
+          nix flake check path:./ci -L
+          nix develop path:./ci#default --command \
+            ./ci/integrate.py rebase "$TARGET_REF" --push-refspecs-file /tmp/push-refspecs.txt
 
-      - name: Build and verify rebased tree (custom boards, mkimage signing, QEMU SPL boot)
+      - name: Verify rebased tree (custom boards, mkimage signing, QEMU SPL boot)
         run: |
           git checkout lab/integration
-          nix develop path:./loom#default --command ./loom/verify-uboot.sh
+          nix develop path:./ci#default --command ./ci/verify-uboot.sh
 
-      - name: Atomically push rebased feature branches and woven lab/integration tree
+      - name: Atomically push rebased branches and lab/integration
         if: ${{ !inputs.dry_run }}
         run: |
-          git checkout local-ci
-          REFS=(
-            "refs/heads/local-ci:refs/heads/local-ci"
-            "refs/heads/lab/integration:refs/heads/lab/integration"
-          )
-          while IFS= read -r branch; do
-            [ -n "$branch" ] || continue
-            REFS+=("refs/heads/$branch:refs/heads/$branch")
-          done < <(python3 -c '
-          import tomllib
-          with open("loom/loom.toml", "rb") as f:
-              cfg = tomllib.load(f)
-          for b in cfg.get("branch", []):
-              if b["name"] != "local-ci":
-                  print(b["name"])
-          ')
+          mapfile -t REFS < /tmp/push-refspecs.txt
           git push --atomic --force-with-lease origin "${REFS[@]}"
-
-      - name: Open or update issue on rebase/test failure
-        if: failure()
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          TITLE="git-loom: automated upstream U-Boot rebase failed (${{ steps.rebase.outputs.target_ref || 'latest' }})"
-          BODY="Automated rebase onto u-boot/u-boot failed in workflow run ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}. Live branches were not modified."
-          EXISTING="$(gh issue list --repo "${{ github.repository }}" --state open --search "git-loom: automated upstream U-Boot rebase failed in:title" --json number --jq '.[0].number // empty')"
-          if [ -n "$EXISTING" ]; then
-            gh issue comment "$EXISTING" --repo "${{ github.repository }}" --body "$BODY"
-          else
-            gh issue create --repo "${{ github.repository }}" --title "$TITLE" --body "$BODY"
-          fi

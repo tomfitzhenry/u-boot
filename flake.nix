@@ -1,27 +1,31 @@
 {
-  description = "U-Boot git-loom integration tree and board verification suite";
+  description = "U-Boot integration tree and board verification suite";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
-    git-loom-src = {
-      url = "github:narnaud/git-loom/v1.1.0";
-      flake = false;
-    };
   };
 
-  outputs = { self, nixpkgs, git-loom-src }:
+  outputs =
+    {
+      self,
+      nixpkgs,
+    }:
     let
-      loomFlake = (import ./loom/flake.nix).outputs {
-        inherit nixpkgs git-loom-src;
-        self = ./loom;
+      ciFlake = (import ./ci/flake.nix).outputs {
+        inherit nixpkgs;
+        self = ./ci;
       };
-      supportedSystems = [ "x86_64-linux" "aarch64-linux" ];
+      supportedSystems = [
+        "x86_64-linux"
+        "aarch64-linux"
+      ];
       forAllSystems = nixpkgs.lib.genAttrs supportedSystems;
     in
     {
-      inherit (loomFlake) packages devShells;
+      inherit (ciFlake) devShells;
 
-      checks = forAllSystems (system:
+      checks = forAllSystems (
+        system:
         let
           pkgs = import nixpkgs { inherit system; };
           ubootPython = pkgs.python3.withPackages (p: [
@@ -31,10 +35,10 @@
           ]);
         in
         {
-          inherit (loomFlake.checks.${system}) loom-tests;
+          inherit (ciFlake.checks.${system}) integrate-tests;
 
           uboot-verify = pkgs.stdenv.mkDerivation {
-            name = "uboot-loom-verify";
+            name = "uboot-verify";
             src = self;
             dontUnpack = true;
             dontConfigure = true;
@@ -65,7 +69,7 @@
             buildPhase = ''
               runHook preBuild
               export BOOT_LOG_OUT="$TMPDIR/qemu-spl-boot.log"
-              bash "$src/loom/verify-uboot.sh" "$src"
+              bash "$src/ci/verify-uboot.sh" "$src"
               runHook postBuild
             '';
 
@@ -75,6 +79,7 @@
               touch "$out/passed"
             '';
           };
-        });
+        }
+      );
     };
 }
