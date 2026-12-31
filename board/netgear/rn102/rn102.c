@@ -6,6 +6,7 @@
 
 #include <env.h>
 #include <init.h>
+#include <malloc.h>
 #include <miiphy.h>
 #include <asm/global_data.h>
 #include <asm/io.h>
@@ -182,3 +183,39 @@ int misc_init_r(void)
 {
 	return 0;
 }
+
+#ifdef CONFIG_OF_BOARD_SETUP
+int ft_board_setup(void *blob, struct bd_info *bd)
+{
+	int node, len, i;
+	const fdt32_t *ranges;
+	fdt32_t *new_ranges;
+
+	/*
+	 * Upstream armada-370-netgear-rn102.dts leaves internal-regs at
+	 * 0xd0000000 for stock U-Boot 2011.12, whereas modern U-Boot remaps
+	 * them to SOC_REGS_PHY_BASE (0xf1000000).
+	 */
+	node = fdt_path_offset(blob, "/soc");
+	if (node < 0)
+		return 0;
+
+	ranges = fdt_getprop(blob, node, "ranges", &len);
+	if (!ranges || len <= 0 || (len % 16))
+		return 0;
+
+	new_ranges = malloc(len);
+	if (!new_ranges)
+		return -ENOMEM;
+
+	memcpy(new_ranges, ranges, len);
+	for (i = 0; i < len / 4; i += 4) {
+		if (fdt32_to_cpu(new_ranges[i + 2]) == 0xd0000000)
+			new_ranges[i + 2] = cpu_to_fdt32(SOC_REGS_PHY_BASE);
+	}
+	fdt_setprop(blob, node, "ranges", new_ranges, len);
+	free(new_ranges);
+
+	return 0;
+}
+#endif
