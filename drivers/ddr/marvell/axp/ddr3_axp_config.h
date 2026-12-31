@@ -18,7 +18,11 @@
  */
 #define	DDR3_LOG_LEVEL	CONFIG_DDR_LOG_LEVEL
 
+#ifdef CONFIG_ARMADA_370
+#define DDR3_PBS        0
+#else
 #define DDR3_PBS        1
+#endif
 
 /* This flag allows the execution of SW WL/RL upon HW failure */
 #define DDR3_RUN_SW_WHEN_HW_FAIL    1
@@ -60,7 +64,7 @@
 #define REG_DIMM_SKIP_WL			0
 
 /* Marvell boards specific configurations */
-#if defined(DB_78X60_PCAC) || defined(CONFIG_ARMADA_370)
+#if defined(DB_78X60_PCAC)
 #define STATIC_TRAINING
 #endif
 
