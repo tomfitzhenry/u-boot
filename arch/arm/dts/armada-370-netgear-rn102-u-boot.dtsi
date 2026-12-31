@@ -13,3 +13,10 @@
 &uart0 {
 	clock-frequency = <200000000>;
 };
+
+&nand_controller {
+	marvell,nand-enable-arbiter;
+	nand-on-flash-bbt;
+	nand-ecc-strength = <4>;
+	nand-ecc-step-size = <512>;
+};
