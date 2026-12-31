@@ -48,8 +48,10 @@ ENTRY(arch_very_early_init)
 	ldr	r0, =SOC_REGS_PHY_BASE
 	ldr	r1, =INTREG_BASE_ADDR_REG
 	str	r0, [r1]
+#ifndef CONFIG_ARMADA_370
 	add	r0, r0, #0xC000
 	mcr	p15, 4, r0, c15, c0
+#endif
 
 	bx lr
 ENDPROC(arch_very_early_init)
