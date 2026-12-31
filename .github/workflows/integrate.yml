@@ -1,4 +1,4 @@
-name: git-loom weave & verify
+name: Integrate & verify
 
 on:
   pull_request:
@@ -6,39 +6,42 @@ on:
     branches:
       - local-ci
       - lab/integration
-      - "dts/**"
-      - "soc/**"
-      - "drv/**"
-      - "fix/**"
       - "board/**"
       - "doc/**"
+      - "drv/**"
+      - "dts/**"
+      - "feat/**"
+      - "fix/**"
       - "local-*"
+      - "soc/**"
   push:
     branches:
       - local-ci
-      - "dts/**"
-      - "soc/**"
-      - "drv/**"
-      - "fix/**"
       - "board/**"
       - "doc/**"
+      - "drv/**"
+      - "dts/**"
+      - "feat/**"
+      - "fix/**"
       - "local-*"
+      - "soc/**"
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: loom-${{ github.workflow }}-${{ github.ref }}
+  group: integrate-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action != 'closed' }}
 
 jobs:
-  weave-and-verify:
-    name: weave-and-verify
+  integrate-and-verify:
+    name: integrate-and-verify
     if: ${{ github.event_name != 'pull_request' || github.event.action != 'closed' || github.event.pull_request.merged == true }}
     runs-on: ubuntu-latest
+    timeout-minutes: 120
     steps:
-      - name: Checkout repository with full history and branches
+      - name: Checkout repository with full history
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -50,7 +53,7 @@ jobs:
       - name: Nix cache
         uses: Mic92/hestia@v3
 
-      - name: Fetch all origin feature branches and tags
+      - name: Fetch all origin branches and tags
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -59,31 +62,27 @@ jobs:
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             HEAD_BRANCH="${{ github.head_ref }}"
             git fetch origin "${{ github.event.pull_request.head.sha }}"
-            git branch -f "$HEAD_BRANCH" "${{ github.event.pull_request.head.sha }}"
-          elif [ "${{ github.ref_name }}" != "local-ci" ]; then
-            git branch -f "${{ github.ref_name }}" "${{ github.sha }}"
+            git update-ref "refs/heads/$HEAD_BRANCH" "${{ github.event.pull_request.head.sha }}"
+          elif [ "${{ github.ref_name }}" != "local-ci" ] && [ "${{ github.ref_name }}" != "lab/integration" ]; then
+            git update-ref "refs/heads/${{ github.ref_name }}" "${{ github.sha }}"
           fi
 
-      - name: Verify branch hygiene and weave integration branch with git-loom
+      - name: Integrate branches into lab/integration
         run: |
           EXTRA_ARGS=()
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            HEAD_BRANCH="${{ github.head_ref }}"
-            if ! grep -Fq "name = \"$HEAD_BRANCH\"" loom/loom.toml; then
-              EXTRA_ARGS+=(--extra-branch "$HEAD_BRANCH")
-            fi
+            EXTRA_ARGS+=(--extra-branch "${{ github.head_ref }}")
           fi
-          nix flake check path:./loom -L
-          nix develop path:./loom#default --command ./loom/weave.sh verify "${EXTRA_ARGS[@]}"
-          nix develop path:./loom#default --command ./loom/weave.sh apply "${EXTRA_ARGS[@]}"
+          nix flake check path:./ci -L
+          nix develop path:./ci#default --command ./ci/integrate.py apply "${EXTRA_ARGS[@]}"
 
-      - name: Build custom boards, verify signing, and run QEMU SPL boot test
+      - name: Verify U-Boot builds and QEMU SPL boot
         run: |
           git checkout lab/integration
-          nix develop path:./loom#default --command ./loom/verify-uboot.sh
+          nix develop path:./ci#default --command ./ci/verify-uboot.sh
 
-      - name: Push woven lab/integration branch
-        if: ${{ github.event_name != 'pull_request' || github.event.pull_request.merged == true }}
+      - name: Push lab/integration branch
+        if: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.merged == true) }}
         run: |
           git push --atomic --force origin \
             refs/heads/lab/integration:refs/heads/lab/integration
