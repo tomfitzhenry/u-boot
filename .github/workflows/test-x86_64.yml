@@ -1,0 +1,29 @@
+name: test-x86_64
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+jobs:
+  test:
+    # All tests are host-platform agnostic: they build and run with native
+    # binaries on either an x86_64 or an aarch64 runner.  On x86_64 the
+    # systemd-boot test's x64 flavor is fully native (with KVM); the optee
+    # test's aarch64 guest runs under TCG.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: DeterminateSystems/nix-installer-action@main
+        with:
+          # The optee test's project-specific NixOS VM derivations
+          # (bios, trusted applications, system closure) are aarch64-linux
+          # and in no binary cache; binfmt lets the runner build them.
+          extra-conf: |
+            extra-platforms = aarch64-linux
+      - run: sudo apt-get update -q && sudo apt-get install -qy qemu-user-static
+      - uses: Mic92/hestia@main
+      - run: nix-build default.nix -A checks.qemu-boot -A checks.systemd-boot -A checks.optee -A checks.oz64-vendor-fip --no-out-link --max-jobs 1
+      # Parse-check the whole boards attrset (all board defconfigs, cross
+      # systems, envs); only instantiated, not built.
+      - run: nix-instantiate default.nix -A tarballs
