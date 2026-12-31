@@ -65,8 +65,9 @@ MV_DRAM_MC_INIT rn102_ddr3_600[MV_MAX_DDR3_STATIC_SIZE] = {
 	{0x00001400, 0x73014924},	/* DDR SDRAM Configuration (16-bit) */
 	{0x00001404, 0x3000B800},	/* Dunit Control Low */
 	{0x00001408, 0x45148886},	/* DDR SDRAM Timing Low */
-	{0x0000140C, 0x3AD93FB3},	/* DDR SDRAM Timing High */
+	{0x0000140C, 0x3A0922B3},	/* DDR SDRAM Timing High */
 	{0x00001410, 0x1E1F0011},	/* DDR SDRAM Open Pages Control */
+	{0x00001418, 0x00000E00},	/* DDR SDRAM Address Control */
 	{0x00001424, 0x0100F37F},	/* Dunit Control High */
 	{0x00001428, 0x0011AA50},	/* Dunit Control High (ODT timing low) */
 	{0x0000142C, 0x014C4EE4},	/* Dunit Control High (ODT timing high) */
@@ -86,9 +87,9 @@ MV_DRAM_MC_INIT rn102_ddr3_600[MV_MAX_DDR3_STATIC_SIZE] = {
 	{0x00001514, 0x00000000},	/* CS2 Size (disabled) */
 	{0x0000151C, 0x00000000},	/* CS3 Size (disabled) */
 	{0x00001538, 0x0000000b},	/* Read Data Sample Delays */
-	{0x0000153C, 0x0000000b},	/* Read Data Ready Delay */
+	{0x0000153C, 0x0000000f},	/* Read Data Ready Delay */
 	{0x000015D0, 0x00000670},	/* MR0 (CL=6, WR=8) */
-	{0x000015D4, 0x00000006},	/* MR1 (RTT=RZQ/4) */
+	{0x000015D4, 0x00000046},	/* MR1 (RTT=RZQ/6) */
 	{0x000015D8, 0x00000010},	/* MR2 (CWL=6) */
 	{0x000015DC, 0x00000000},	/* MR3 */
 	{0x000015E0, 0x00000001},	/* DDR3 Rank Ctrl */
@@ -155,17 +156,16 @@ int board_init(void)
 	/*
 	 * Gate unused clocks to reduce power consumption.
 	 * The RN102 uses:
-	 *   GE1 (RGMII1) for Ethernet -> keep
-	 *   SATA0 (internal) for eSATA -> keep
+	 *   GE1 (RGMII1, BIT(3)) for Ethernet -> keep
+	 *   SATA0 (internal, BIT(15)) for eSATA -> keep
 	 *   PEX0, PEX1 for PCIe SATA and USB 3.0 -> keep
-	 * Gate: Audio, SDIO, GE0, TDM, LCD, I2S
+	 * Gate: Audio (0), GE0 (4), SDIO (17), TDM (25)
 	 */
 	pwr_mng_ctrl_reg = reg_read(POWER_MNG_CTRL_REG);
 	pwr_mng_ctrl_reg &= ~(BIT(0));		/* Audio */
-	pwr_mng_ctrl_reg &= ~(BIT(3));		/* GE0 */
-	pwr_mng_ctrl_reg &= ~(BIT(4));		/* TDM */
-	pwr_mng_ctrl_reg &= ~(BIT(16));		/* LCD */
+	pwr_mng_ctrl_reg &= ~(BIT(4));		/* GE0 */
 	pwr_mng_ctrl_reg &= ~(BIT(17));		/* SDIO */
+	pwr_mng_ctrl_reg &= ~(BIT(25));		/* TDM */
 	reg_write(POWER_MNG_CTRL_REG, pwr_mng_ctrl_reg);
 
 	return 0;
