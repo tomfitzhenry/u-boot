@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: GPL-2.0+
+
+#include "mvebu-u-boot.dtsi"
+
+/ {
+	soc {
+		ranges = <MBUS_ID(0xf0, 0x01) 0 0xf1000000 0x100000
+			  MBUS_ID(0x01, 0xe0) 0 0xfff00000 0x100000
+			  MBUS_ID(0x09, 0x01) 0 0xf1100000 0x10000>;
+	};
+};
+
+&uart0 {
+	clock-frequency = <200000000>;
+};
+
+&timer {
+	clock-frequency = <600000000>;
+};
+
+&nand_controller {
+	marvell,nand-enable-arbiter;
+	nand-on-flash-bbt;
+	nand-ecc-strength = <4>;
+	nand-ecc-step-size = <512>;
+};

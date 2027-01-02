@@ -18,7 +18,11 @@
  */
 #define	DDR3_LOG_LEVEL	CONFIG_DDR_LOG_LEVEL
 
+#ifdef CONFIG_ARMADA_370
+#define DDR3_PBS        0
+#else
 #define DDR3_PBS        1
+#endif
 
 /* This flag allows the execution of SW WL/RL upon HW failure */
 #define DDR3_RUN_SW_WHEN_HW_FAIL    1
@@ -48,6 +52,8 @@
 
 #ifdef CONFIG_DDR_32BIT
 #define BUS_WIDTH                               32
+#elif defined(CONFIG_DDR_16BIT)
+#define BUS_WIDTH                               16
 #else
 #define BUS_WIDTH				64
 #endif

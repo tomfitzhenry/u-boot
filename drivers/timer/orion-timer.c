@@ -62,7 +62,7 @@ static uint64_t orion_timer_get_count(void *base)
 /* Early (e.g. bootstage etc) timer functions */
 static void notrace timer_early_init(void)
 {
-	if (IS_ENABLED(CONFIG_ARCH_MVEBU))
+	if (IS_ENABLED(CONFIG_ARCH_MVEBU) && !IS_ENABLED(CONFIG_ARMADA_370))
 		orion_timer_init((void *)MVEBU_TIMER_BASE, INPUT_CLOCK_25MHZ);
 	else
 		orion_timer_init((void *)MVEBU_TIMER_BASE, INPUT_CLOCK_NON_FIXED);
@@ -75,7 +75,7 @@ unsigned long notrace timer_early_get_rate(void)
 {
 	timer_early_init();
 
-	if (IS_ENABLED(CONFIG_ARCH_MVEBU))
+	if (IS_ENABLED(CONFIG_ARCH_MVEBU) && !IS_ENABLED(CONFIG_ARMADA_370))
 		return MVEBU_TIMER_FIXED_RATE_25MHZ;
 	else
 		return CFG_SYS_TCLK;
@@ -120,10 +120,12 @@ static int orion_timer_probe(struct udevice *dev)
 		return -ENOMEM;
 	}
 
-	if (type == INPUT_CLOCK_25MHZ)
-		uc_priv->clock_rate = MVEBU_TIMER_FIXED_RATE_25MHZ;
-	else
-		uc_priv->clock_rate = CFG_SYS_TCLK;
+	if (!uc_priv->clock_rate) {
+		if (type == INPUT_CLOCK_25MHZ)
+			uc_priv->clock_rate = MVEBU_TIMER_FIXED_RATE_25MHZ;
+		else
+			uc_priv->clock_rate = CFG_SYS_TCLK;
+	}
 	orion_timer_init(priv->base, type);
 
 	return 0;
@@ -135,7 +137,7 @@ static const struct timer_ops orion_timer_ops = {
 
 static const struct udevice_id orion_timer_ids[] = {
 	{ .compatible = "marvell,orion-timer", .data = INPUT_CLOCK_NON_FIXED },
-	{ .compatible = "marvell,armada-370-timer", .data = INPUT_CLOCK_25MHZ },
+	{ .compatible = "marvell,armada-370-timer", .data = INPUT_CLOCK_NON_FIXED },
 	{ .compatible = "marvell,armada-xp-timer", .data = INPUT_CLOCK_25MHZ },
 	{}
 };

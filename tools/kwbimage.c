@@ -1249,8 +1249,15 @@ static size_t image_headersz_v1(int *hasext)
 	 * to multiply of 128 bytes to ensure that remaining UART header bytes
 	 * are not ignored by BootROM.
 	 */
-	if (image_get_bootfrom() == IBR_HDR_UART_ID)
+	if (image_get_bootfrom() == IBR_HDR_UART_ID) {
 		headersz = ALIGN(headersz, 128);
+	} else if (image_get_bootfrom() == IBR_HDR_NAND_ID) {
+		struct image_cfg_element *e =
+			image_find_option(IMAGE_CFG_NAND_PAGESZ);
+
+		if (e && e->nandpagesz > 256)
+			headersz = ALIGN(headersz, e->nandpagesz);
+	}
 
 	return headersz;
 }

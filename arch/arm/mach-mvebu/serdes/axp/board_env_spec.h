@@ -20,6 +20,7 @@
 #define MV_78160_DEV_ID			0x7816
 #define MV_78230_DEV_ID			0x7823
 #define MV_78260_DEV_ID			0x7826
+#define MV_6710_DEV_ID			0x6710
 #define MV_78460_DEV_ID			0x7846
 #define MV_78000_DEV_ID			0x7888
 
