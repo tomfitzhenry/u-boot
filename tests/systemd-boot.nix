@@ -21,7 +21,7 @@ let
   board = if isX86 then "qemu-x86_64" else "qemu-aarch64";
   qemuBinary = if isX86 then "qemu-system-x86_64" else "qemu-system-aarch64";
 
-  u-boot = row-boot.firmware.${board};
+  u-boot = row-boot.efi.${board};
   ubootFile = if isX86 then "u-boot.rom" else "u-boot.bin";
 
   wrappedUboot = pkgs.runCommand "uboot-qemu-bios" { } ''

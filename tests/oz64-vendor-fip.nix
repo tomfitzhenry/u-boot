@@ -10,10 +10,10 @@
   oz64VendorFip = pkgs.runCommand "oz64-vendor-fip-check" {
     nativeBuildInputs = [ pkgs.python3 ];
   } ''
-    cp ${row-boot.firmware.oz64-vendor}/fip.oz64-vendor .
-    cp ${row-boot.firmware.oz64-vendor}/fip.oz64-vendor.sha256 .
-    cp ${row-boot.firmware.oz64-vendor}/efi/helloworld.efi helloworld.efi
-    cp ${row-boot.firmware.oz64-vendor}/efi/systemd-bootaa64.efi systemd-bootaa64.efi
+    cp ${row-boot.efi.oz64-vendor}/fip.oz64-vendor .
+    cp ${row-boot.efi.oz64-vendor}/fip.oz64-vendor.sha256 .
+    cp ${row-boot.efi.oz64-vendor}/efi/helloworld.efi helloworld.efi
+    cp ${row-boot.efi.oz64-vendor}/efi/systemd-bootaa64.efi systemd-bootaa64.efi
     python3 - <<'PY'
 import hashlib
 import lzma

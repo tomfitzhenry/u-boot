@@ -10,7 +10,7 @@
   quartz64Zero = pkgs.runCommand "quartz64-zero-check" {
     nativeBuildInputs = [ pkgs.ubootTools pkgs.dtc ];
   } ''
-    fw=${row-boot.firmware.quartz64-zero}
+    fw=${row-boot.efi.quartz64-zero}
 
     for f in u-boot-rockchip.bin u-boot.itb idbloader.img; do
       test -s "$fw/$f"

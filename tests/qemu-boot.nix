@@ -10,7 +10,7 @@
   } ''
     timeout 15 qemu-system-aarch64 \
       -machine virt -cpu cortex-a57 \
-      -bios ${row-boot.firmware.qemu-aarch64}/u-boot.bin \
+      -bios ${row-boot.efi.qemu-aarch64}/u-boot.bin \
       -nographic \
       > output 2>&1 || true
     grep -q 'U-Boot' output
