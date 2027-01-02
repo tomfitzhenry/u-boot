@@ -7,6 +7,20 @@
 #include "rk3399-sdram-lpddr4-100.dtsi"
 
 / {
+	adc-keys {
+		compatible = "adc-keys";
+		io-channels = <&saradc 1>;
+		io-channel-names = "buttons";
+		keyup-threshold-microvolt = <1800000>;
+		poll-interval = <100>;
+
+		button-recovery {
+			label = "Recovery";
+			linux,code = <KEY_RESTART>;
+			press-threshold-microvolt = <18000>;
+		};
+	};
+
 	config {
 		sysreset-gpio = <&gpio1 RK_PA6 GPIO_ACTIVE_HIGH>;
 	};
