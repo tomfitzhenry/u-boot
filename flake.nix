@@ -12,31 +12,38 @@
         inherit nixpkgs;
         self = ./ci;
       };
-      rowBoot = import ./default.nix { inherit nixpkgs; };
       supportedSystems = [
         "x86_64-linux"
         "aarch64-linux"
       ];
       forAllSystems = nixpkgs.lib.genAttrs supportedSystems;
+      rowBootFor = system: import ./ci/boards.nix { inherit nixpkgs system; };
     in
     {
       inherit (ciFlake) devShells;
-      inherit (rowBoot)
-        firmware
-        recovery
-        fips
-        spi
-        payload
-        payloadRecovery
-        tarballs
-        ;
+
+      packages = forAllSystems (
+        system:
+        let
+          rb = rowBootFor system;
+        in
+        {
+          inherit (rb) tarballs;
+        }
+        // rb.firmware
+      );
+
+      legacyPackages = forAllSystems rowBootFor;
 
       checks = forAllSystems (
         system:
+        let
+          rb = rowBootFor system;
+        in
         {
           inherit (ciFlake.checks.${system}) integrate-tests;
         }
-        // rowBoot.checks
+        // rb.checks
       );
     };
 }

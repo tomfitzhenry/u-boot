@@ -1,10 +1,9 @@
 {
-  nixpkgs ? builtins.fetchTarball {
-    url = "https://flakehub.com/f/DeterminateSystems/nixpkgs-weekly/*";
-  },
+  nixpkgs,
+  system,
 }:
 let
-  pkgs = import nixpkgs { };
+  pkgs = import nixpkgs { inherit system; };
   inherit (pkgs.lib) optionalAttrs mapAttrsToList;
 
   # ATF for RK3399 with SPD=opteed to route SMC calls to OP-TEE.
@@ -16,9 +15,9 @@ let
   };
 
   ubootSrc = pkgs.lib.cleanSourceWith {
-    src = ./.;
+    src = ../.;
     filter = path: type:
-      let relPath = pkgs.lib.removePrefix (toString ./. + "/") (toString path);
+      let relPath = pkgs.lib.removePrefix (toString ../. + "/") (toString path);
       in !(builtins.elem relPath [
         ".git"
         ".github"
@@ -504,6 +503,7 @@ let
 
   mkCrossPkgs = crossSystem:
     import nixpkgs {
+      localSystem = system;
       inherit crossSystem;
       config.allowUnfree = true;
     };
@@ -547,10 +547,10 @@ let
     nativeBuildInputs = [ pkgs.python3 ];
   } ''
     mkdir -p "$out" work
-    cp ${./oz64/fip/armbian-duos-arm64.fip} work/base.fip
+    cp ${../oz64/fip/armbian-duos-arm64.fip} work/base.fip
     cp ${uboot}/u-boot-dtb.bin work/u-boot-dtb.bin
-    cp ${./oz64/fip/make_fip.py} work/make_fip.py
-    cp ${./oz64/fip/fiptool.py} work/fiptool.py
+    cp ${../oz64/fip/make_fip.py} work/make_fip.py
+    cp ${../oz64/fip/fiptool.py} work/fiptool.py
     chmod u+w work/*
     (cd work && python3 make_fip.py base.fip u-boot-dtb.bin fip.oz64 lzma)
     cp work/fip.oz64 "$out/fip.oz64"
@@ -564,9 +564,9 @@ let
   mkVendorFip = name: board:
     pkgs.runCommand "${name}-fip" { } ''
       mkdir -p "$out"
-      cp ${./oz64/fip/armbian-duos-arm64.fip} "$out/fip.${name}"
+      cp ${../oz64/fip/armbian-duos-arm64.fip} "$out/fip.${name}"
       (cd "$out" && sha256sum "fip.${name}" > "fip.${name}.sha256")
-      cp -a ${./oz64/rom-usb} "$out/rom-usb"
+      cp -a ${../oz64/rom-usb} "$out/rom-usb"
       chmod -R u+w "$out/rom-usb"
     '';
 
@@ -582,7 +582,7 @@ let
     nativeBuildInputs = with pkgs; [ dosfstools mtools ];
   } ''
     mkdir -p esp/EFI/BOOT esp/loader
-    cp ${./oz64/efi/systemd-bootaa64.efi} esp/EFI/BOOT/BOOTAA64.EFI
+    cp ${../oz64/efi/systemd-bootaa64.efi} esp/EFI/BOOT/BOOTAA64.EFI
     cat > esp/loader/loader.conf <<EOF
     timeout 5
     console-mode max
@@ -605,7 +605,7 @@ let
   } ''
     mkdir -p "$out"
     mkimage -A arm64 -T script -C none -n "Oz64 vendor EFI boot" \
-      -d ${./oz64/vendor/boot.cmd} "$out/boot.scr"
+      -d ${../oz64/vendor/boot.cmd} "$out/boot.scr"
   '';
 
   # A board's `recovery` build: same defconfig/toolchain/env as the normal
@@ -644,13 +644,13 @@ let
         cp -a ${fips.${name}}/. "$out"/
         chmod -R u+w "$out"
         mkdir -p "$out/efi"
-        cp ${./oz64/efi/helloworld.efi} "$out/efi/helloworld.efi"
-        cp ${./oz64/efi/systemd-bootaa64.efi} "$out/efi/systemd-bootaa64.efi"
-        cp ${./oz64/efi/SOURCE.md} "$out/efi/SOURCE.md"
+        cp ${../oz64/efi/helloworld.efi} "$out/efi/helloworld.efi"
+        cp ${../oz64/efi/systemd-bootaa64.efi} "$out/efi/systemd-bootaa64.efi"
+        cp ${../oz64/efi/SOURCE.md} "$out/efi/SOURCE.md"
         cp ${oz64VendorEsp}/esp.img "$out/esp.img"
         cp ${oz64VendorBootScr}/boot.scr "$out/boot.scr"
-        cp ${./oz64/vendor/boot.cmd} "$out/boot.cmd"
-        cp ${./oz64/vendor/README.md} "$out/README.md"
+        cp ${../oz64/vendor/boot.cmd} "$out/boot.cmd"
+        cp ${../oz64/vendor/README.md} "$out/README.md"
       '' else if board ? recovery then ''
         mkdir -p "$out"
         cp -a ${mkUBoot name board}/. "$out"/
@@ -662,10 +662,10 @@ let
         cp -a ${mkUBoot name board}/. "$out"/
         chmod -R u+w "$out"
         cp -a ${fips.${name}}/fip.oz64 "$out/fip.oz64"
-        cp -a ${./oz64/rom-usb} "$out/rom-usb"
+        cp -a ${../oz64/rom-usb} "$out/rom-usb"
         chmod -R u+w "$out/rom-usb"
         mkdir -p "$out/fallback"
-        cp ${./oz64/fip/armbian-duos-arm64.fip} \
+        cp ${../oz64/fip/armbian-duos-arm64.fip} \
           "$out/fallback/armbian-duos-arm64.fip"
       '' else ''
         ln -s ${mkUBoot name board} "$out"
@@ -733,15 +733,18 @@ let
         name = "${name}-firmware.tar.gz";
         inherit path;
       }) boards);
+  selfAttrs = {
+    inherit firmware recovery fips spi payload payloadRecovery tarballs opteeOSRK3399;
+  };
   checks = {
-    qemu-boot = (import ./tests/qemu-boot.nix { inherit pkgs; }).qemuBoot;
-    systemd-boot = (import ./tests/systemd-boot.nix { inherit pkgs; }).ubootSystemdBoot;
-    optee = (import ./tests/optee.nix { inherit pkgs; }).opteeTest;
-    oz64-fip = (import ./tests/oz64-fip.nix { inherit pkgs; }).oz64Fip;
+    qemu-boot = (import ../tests/qemu-boot.nix { inherit pkgs; row-boot = selfAttrs; }).qemuBoot;
+    systemd-boot = (import ../tests/systemd-boot.nix { inherit pkgs; row-boot = selfAttrs; }).ubootSystemdBoot;
+    optee = (import ../tests/optee.nix { inherit pkgs; row-boot = selfAttrs; }).opteeTest;
+    oz64-fip = (import ../tests/oz64-fip.nix { inherit pkgs; row-boot = selfAttrs; }).oz64Fip;
     oz64-vendor-fip =
-      (import ./tests/oz64-vendor-fip.nix { inherit pkgs; }).oz64VendorFip;
+      (import ../tests/oz64-vendor-fip.nix { inherit pkgs; row-boot = selfAttrs; }).oz64VendorFip;
     quartz64-zero =
-      (import ./tests/quartz64-zero.nix { inherit pkgs; }).quartz64Zero;
+      (import ../tests/quartz64-zero.nix { inherit pkgs; row-boot = selfAttrs; }).quartz64Zero;
   };
 in
-  { inherit firmware recovery fips spi payload payloadRecovery tarballs checks opteeOSRK3399; }
+  selfAttrs // { inherit checks; }

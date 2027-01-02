@@ -16,4 +16,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: DeterminateSystems/nix-installer-action@main
       - uses: Mic92/hestia@main
-      - run: nix-build default.nix -A checks.qemu-boot -A checks.systemd-boot -A checks.optee -A checks.oz64-fip -A checks.oz64-vendor-fip --no-out-link --max-jobs 1
+      - run: nix build .#checks.aarch64-linux.qemu-boot .#checks.aarch64-linux.systemd-boot .#checks.aarch64-linux.optee .#checks.aarch64-linux.oz64-fip .#checks.aarch64-linux.oz64-vendor-fip --no-link --max-jobs 1
