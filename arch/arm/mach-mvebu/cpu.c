@@ -255,6 +255,9 @@ int print_cpuinfo(void)
 	puts("SoC:   ");
 
 	switch (devid) {
+	case SOC_MV6710_ID:
+		puts("MV6710-");
+		break;
 	case SOC_MV78230_ID:
 		puts("MV78230-");
 		break;
@@ -309,6 +312,20 @@ int print_cpuinfo(void)
 	}
 
 	switch (devid) {
+	case SOC_MV6710_ID:
+		switch (revid) {
+		case 0:
+			puts("A0");
+			break;
+		case 1:
+			puts("A1");
+			break;
+		default:
+			printf("?? (%x)", revid);
+			break;
+		}
+		break;
+
 	case SOC_MV78230_ID:
 	case SOC_MV78260_ID:
 	case SOC_MV78460_ID:

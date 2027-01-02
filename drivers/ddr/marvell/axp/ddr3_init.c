@@ -22,7 +22,7 @@
 #endif
 
 #ifdef STATIC_TRAINING
-static void ddr3_static_training_init(void);
+void ddr3_static_training_init(void);
 #endif
 #ifdef DUNIT_STATIC
 static void ddr3_static_mc_init(void);
@@ -546,7 +546,7 @@ static u32 ddr3_init_main(void)
 	}
 #endif
 
-#if !defined(MV88F67XX)
+#if !defined(MV88F67XX) && !defined(CONFIG_ARMADA_370)
 	/*
 	 * ARMADA-370 activate DLB later at the u-boot,
 	 * Armada38x - No DLB activation at this time
@@ -658,7 +658,7 @@ static u32 ddr3_init_main(void)
 	reg_write(REG_BOOTROM_ROUTINE_ADDR,
 		  reg | (1 << REG_BOOTROM_ROUTINE_DRAM_INIT_OFFS));
 
-#if !defined(MV88F67XX)
+#if !defined(MV88F67XX) && !defined(CONFIG_ARMADA_370)
 #if defined(MV88F78X60)
 	if (mv_ctrl_rev_get() == MV_78XX0_B0_REV) {
 		reg = reg_read(REG_SDRAM_CONFIG_ADDR);
@@ -696,7 +696,20 @@ u32 ddr3_get_cpu_freq(void)
 {
 	u32 reg, cpu_freq;
 
-#if defined(MV88F672X)
+#if defined(CONFIG_ARMADA_370)
+	/* Armada 370 SAR0 [14:11] -> map to ddr3_axp_vars.h cpu_freq index */
+	reg = (reg_read(REG_SAMPLE_RESET_LOW_ADDR) >> 11) & 0xf;
+	switch (reg) {
+	case 0x4:	/* 800 MHz */
+		return 0x4;
+	case 0x5:	/* 1066 MHz */
+		return 0x1;
+	case 0x6:	/* 1200 MHz */
+		return 0x2;
+	default:
+		return 0x2;
+	}
+#elif defined(MV88F672X)
 	/* Read sample at reset setting */
 	reg = reg_read(REG_SAMPLE_RESET_HIGH_ADDR);	/* 0xE8200 */
 	cpu_freq = (reg & REG_SAMPLE_RESET_CPU_FREQ_MASK) >>
@@ -729,7 +742,12 @@ u32 ddr3_get_fab_opt(void)
 {
 	__maybe_unused u32 reg, fab_opt;
 
-#if defined(MV88F672X)
+#if defined(CONFIG_ARMADA_370)
+	/* Armada 370 SAR0 [19:15] holds the CPU/DDR/NB fabric ratio */
+	reg = reg_read(REG_SAMPLE_RESET_LOW_ADDR);
+	fab_opt = (reg >> 15) & 0x1f;
+	return fab_opt;
+#elif defined(MV88F672X)
 	return 0;		/* No fabric */
 #else
 	/* Read sample at reset setting */

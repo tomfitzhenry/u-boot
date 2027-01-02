@@ -297,6 +297,7 @@ static struct pxa3xx_nand_flash builtin_flash_types[] = {
 	{ 0x46ec, 16, 16, &timing[1] },
 	{ 0xdaec,  8,  8, &timing[1] },
 	{ 0xd7ec,  8,  8, &timing[1] },
+	{ 0xf1ad,  8,  8, &timing[1] },
 	{ 0xa12c,  8,  8, &timing[2] },
 	{ 0xb12c, 16, 16, &timing[2] },
 	{ 0xdc2c,  8,  8, &timing[2] },
