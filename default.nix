@@ -89,6 +89,15 @@ let
     # Watchdogs are desirable; see README design philosophy.  Inert where no
     # watchdog driver exists.
     CONFIG_WATCHDOG_AUTOSTART=y
+    # Never read or write a persistent environment: stale vendor/distro envs
+    # in flash or on storage can override bootcmd.  Pin env to nowhere and
+    # disable the storage backends that board defconfigs or arches select.
+    CONFIG_ENV_IS_NOWHERE=y
+    # CONFIG_ENV_IS_IN_FAT is not set
+    # CONFIG_ENV_IS_IN_MMC is not set
+    # CONFIG_ENV_IS_IN_SPI_FLASH is not set
+    # CONFIG_ENV_IS_IN_EXT4 is not set
+    # CONFIG_ENV_IS_IN_NAND is not set
   '';
 
   # globalMainConfig: every main (OS-booting) build.  BOOTSTD,
@@ -121,22 +130,6 @@ let
     # defaults on for some SoCs and has no FASTBOOT_BUF_ADDR default on
     # RK3588 (making kconfig prompt for one).
     # CONFIG_USB_FUNCTION_FASTBOOT is not set
-    # Recovery must always run the fixed UMS bootcmd, so it must not read
-    # (or write) a persistent environment that could override it with a
-    # stale bootcmd - e.g. an Anbernic/ROCKNIX /uboot.env on the SD card or
-    # the SPI-flash env the rk3399 defconfigs store.  U-Boot picks the first
-    # enabled location in env_locations[], and every ENV_IS_IN_* is listed
-    # before ENV_IS_NOWHERE, so pin the env to nowhere *and* disable each
-    # backend a recovery board's defconfig or arch might select.  FAT
-    # defaults on for ARCH_SUNXI && MMC and ARCH_BCM283X;
-    # ENV_IS_IN_SPI_FLASH defaults on for ARCH_SUNXI (with SPI flash) and is
-    # set explicitly by the rk3399 defconfigs.  MMC and EXT4 are disabled
-    # too so a future recovery board cannot silently gain a persistent env.
-    CONFIG_ENV_IS_NOWHERE=y
-    # CONFIG_ENV_IS_IN_FAT is not set
-    # CONFIG_ENV_IS_IN_MMC is not set
-    # CONFIG_ENV_IS_IN_SPI_FLASH is not set
-    # CONFIG_ENV_IS_IN_EXT4 is not set
   '';
 
   # socConfig: exact-SoC config, keyed by the board's `soc` attribute.  Each
@@ -338,12 +331,6 @@ let
         CONFIG_DM_MDIO=y
         CONFIG_DM_MDIO_MUX=y
         CONFIG_MDIO_MUX_MMIOREG=y
-        # Never persist the environment: no eMMC/SPI writes from this build.
-        CONFIG_ENV_IS_NOWHERE=y
-        # CONFIG_ENV_IS_IN_MMC is not set
-        # CONFIG_ENV_IS_IN_FAT is not set
-        # CONFIG_ENV_IS_IN_EXT4 is not set
-        # CONFIG_ENV_IS_IN_SPI_FLASH is not set
       '';
     };
     # Known-good Oz64 vendor chain: the Armbian 2021.10 ARM64 FIP, byte-for-
@@ -497,16 +484,6 @@ let
         # (WATCHDOG_AUTOSTART, which arms the watchdog, is in the shared
         # global config.)
         CONFIG_WATCHDOG_TIMEOUT_MSECS=16000
-        # SD boot reads a persistent environment from /uboot.env on the
-        # first FAT partition (CONFIG_ENV_IS_IN_FAT defaults to y for
-        # ARCH_SUNXI && MMC).  A stale Anbernic/ROCKNIX env then runs
-        # distro_bootcmd and hangs, whereas FEL boot is card-less and uses
-        # the built-in default env.  Drop all persistent-env backends so
-        # both paths start from the same default env and never touch the
-        # card.  (ENV_IS_DEFAULT would select NOWHERE once every ENV_IS_IN_*
-        # is off; set it explicitly rather than rely on that.)
-        CONFIG_ENV_IS_NOWHERE=y
-        # CONFIG_ENV_IS_IN_FAT is not set
         # A short pause so autoboot can be interrupted into the usbacm
         # console.
         CONFIG_BOOTDELAY=2
