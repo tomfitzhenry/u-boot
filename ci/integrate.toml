@@ -1,0 +1,23 @@
+base_ref = "upstream/base"
+integration_branch = "lab/integration"
+
+include_prefixes = [
+  "board/",
+  "doc/",
+  "drv/",
+  "dts/",
+  "feat/",
+  "fix/",
+  "local-",
+  "soc/",
+]
+
+exclude = [
+  "local-ci",
+  "local-row-boot",
+  "main",
+  "master",
+  "upstream/*",
+]
+
+merge_only = ["local-ci"]

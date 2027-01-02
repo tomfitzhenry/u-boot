@@ -1,0 +1,75 @@
+Oz64 eMMC detection: pinctrl evidence (2026-10-28)
+
+Read-only investigation and fix. No eMMC or SPI writes were made. The only
+MMIO writes were to the SoC pinmux/pinconf registers needed to mux the eMMC
+pins, first at the U-Boot prompt to prove the cause and then from board_init()
+in the rebuilt image.
+
+Old FIP (sha256 939ed5b35f389417b5301fff3bf7b82fba95358d7e1a6203beb7e2ecc5aeb363)
+at the oz64=> prompt:
+
+  mmc list
+  mmc@4310000: 0
+  mmc@4300000: 1
+  mmc dev 1
+  Card did not respond to voltage select! : -110
+
+SG2000 pinctrl SYS area (base 0x03001000), before:
+
+  mux:  RSTN 0x048=0 DAT2 0x04c=1 CLK 0x050=1 DAT0 0x054=1
+        DAT3 0x058=1 CMD 0x05c=1 DAT1 0x060=1
+  conf: RSTN 0x914=0x48 DAT2 0x918=0x48 CLK 0x91c=0x48
+        DAT0 0x920=0x44 DAT3 0x924=0x44 CMD 0x928=0x44
+        DAT1 0x92c=0x48
+
+Function 1 with pulldowns is not the Linux emmc_cfg (function 0, pull-up,
+10.8 mA at 3.3 V).  Clock gates were already fully enabled
+(0x03002000 = 0xffffffff), so clocks were not the blocker.
+
+Experiment at the prompt (SoC registers only, no storage access):
+
+  mw.l 0x03001048 0; mw.l 0x0300104c 0; mw.l 0x03001050 0
+  mw.l 0x03001054 0; mw.l 0x03001058 0; mw.l 0x0300105c 0
+  mw.l 0x03001060 0
+  mw.l 0x03001914 0x44; ... 0x0300192c 0x44
+  mmc dev 1
+  switch to partitions #0, OK
+  mmc1(part 0) is current device
+  mmc info
+  Device: mmc@4300000
+  Manufacturer ID: 45
+  OEM: 0
+  Name: DA4032
+  Bus Speed: 52000000
+  Mode: MMC High Speed (52MHz)
+  Rd Block Len: 512
+  MMC version 5.1
+  High Capacity: Yes
+  Capacity: 29.1 GiB
+  Bus Width: 4-bit
+
+Rebuilt FIP (sha256 cd748c997636688ed2f6df1fde09441496678dd6f82dfb83def08538d5895b8d),
+same read-only commands from the console:
+
+  mmc list
+  mmc@4310000: 0
+  mmc@4300000: 1 (eMMC)
+  mmc dev 1
+  switch to partitions #0, OK
+  mmc1(part 0) is current device
+  mmc info
+  Device: mmc@4300000
+  Manufacturer ID: 45
+  OEM: 0
+  Name: DA4032
+  Bus Speed: 52000000
+  Mode: MMC High Speed (52MHz)
+  Rd Block Len: 512
+  MMC version 5.1
+  High Capacity: Yes
+  Capacity: 29.1 GiB
+  Bus Width: 4-bit
+
+After the rebuilt image boots, the registers read back as expected:
+mux 0x048..0x060 = 0, conf RSTN/DAT2/CLK = 0x44 (DAT0/DAT3/CMD were already
+0x44).  The board was left at the oz64=> prompt.

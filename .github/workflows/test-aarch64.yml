@@ -1,0 +1,19 @@
+name: test-aarch64
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+jobs:
+  test:
+    # All tests are host-platform agnostic: they build and run with native
+    # binaries on either an x86_64 or an aarch64 runner.  The aarch64
+    # runner is used so the optee test's aarch64 guest (and the
+    # systemd-boot test's aarch64 flavor) are fully native.
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: DeterminateSystems/nix-installer-action@main
+      - uses: Mic92/hestia@main
+      - run: nix build .#checks.aarch64-linux.qemu-boot .#checks.aarch64-linux.systemd-boot .#checks.aarch64-linux.optee .#checks.aarch64-linux.oz64-fip .#checks.aarch64-linux.oz64-vendor-fip --no-link --max-jobs 1
