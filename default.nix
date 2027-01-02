@@ -513,6 +513,16 @@ let
       '';
       filesToInstall = [ "u-boot-sunxi-with-spl.bin" ];
     };
+    rn102 = {
+      defconfig = "rn102_defconfig";
+      soc = "armada-370";
+      crossSystem.config = "armv7l-unknown-linux-gnueabihf";
+      platforms = [ "armv7l-linux" ];
+      filesToInstall = [
+        "u-boot-with-spl.kwb"
+        "u-boot.bin"
+      ];
+    };
   };
 
   mkCrossPkgs = crossSystem:
