@@ -35,7 +35,7 @@ let
   # only, rather than carry a board-wide patch; this mirrors the approach of
   # nixpkgs nixos/tests/optee.nix, which also overrides these addresses for
   # its large NixOS kernel/initrd.
-  uboot = row-boot.firmware.qemu-aarch64.overrideAttrs (old: {
+  uboot = row-boot.efi.qemu-aarch64.overrideAttrs (old: {
     postPatch = (old.postPatch or "") + ''
       substituteInPlace board/emulation/qemu-arm/qemu-arm.env \
         --replace 'kernel_addr_r=0x40400000' 'kernel_addr_r=0x48000000' \

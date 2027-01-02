@@ -28,9 +28,9 @@
           rb = rowBootFor system;
         in
         {
-          inherit (rb) tarballs;
+          inherit (rb) tarballs docs;
         }
-        // rb.firmware
+        // rb.efi
       );
 
       legacyPackages = forAllSystems rowBootFor;
