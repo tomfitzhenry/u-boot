@@ -1,19 +1,9 @@
-let
-  # Use the latest nixpkgs-weekly mirror (https://flakehub.com/f/DeterminateSystems/nixpkgs-weekly).
-  # It tracks a nixpkgs master commit that is at least a week old, so Hydra's
-  # nixpkgs:trunk jobset has had time to build the whole closure - in
-  # particular the raw-GNU cross toolchains (aarch64-unknown-linux-gnu,
-  # armv7l/armv6l-unknown-linux-gnueabihf) the boards below need - and it is
-  # fully on cache.nixos.org.  Hydra's release-branch jobsets don't build
-  # pkgsCross, so release-branch commits force the release workflow to
-  # compile the whole toolchain from source (~2h).  No sha256: re-pinning is
-  # not needed, nixpkgs-weekly itself only advances weekly, so CI reuses the
-  # cache for the week.  '*' is the latest release channel (like nixpkgs's
-  # own '*' pins on FlakeHub); there is no git branch to track - the mirror
-  # is published straight to FlakeHub.
-  nixpkgs = builtins.fetchTarball {
+{
+  nixpkgs ? builtins.fetchTarball {
     url = "https://flakehub.com/f/DeterminateSystems/nixpkgs-weekly/*";
-  };
+  },
+}:
+let
   pkgs = import nixpkgs { };
   inherit (pkgs.lib) optionalAttrs mapAttrsToList;
 
@@ -215,13 +205,15 @@ let
     # handheld has no UART, so its console is a CDC-ACM gadget, which is why
     # this SoC also carries the gadget download core and the ACM function.
     sun50i-h616 = {
+      all = ''
+        CONFIG_USB_MUSB_GADGET=y
+        CONFIG_USB_MUSB_SUNXI=y
+        CONFIG_PHY_SUN4I_USB=y
+      '';
       main = ''
         CONFIG_USB_GADGET=y
         CONFIG_USB_GADGET_DOWNLOAD=y
         CONFIG_USB_FUNCTION_ACM=y
-        CONFIG_USB_MUSB_GADGET=y
-        CONFIG_USB_MUSB_SUNXI=y
-        CONFIG_PHY_SUN4I_USB=y
       '';
     };
   };
@@ -416,6 +408,10 @@ let
       crossSystem.config = "armv6l-unknown-linux-gnueabihf";
       platforms = [ "armv6l-linux" ];
       filesToInstall = [ "u-boot.bin" ];
+      recovery = {
+        payload = "u-boot.bin";
+        scan = "0";
+      };
     };
     rpi4 = {
       defconfig = "rpi_4_defconfig";
@@ -489,6 +485,10 @@ let
         CONFIG_BOOTDELAY=2
       '';
       filesToInstall = [ "u-boot-sunxi-with-spl.bin" ];
+      recovery = {
+        payload = "u-boot-sunxi-with-spl.bin";
+        scan = "0";
+      };
     };
     rn102 = {
       defconfig = "rn102_defconfig";

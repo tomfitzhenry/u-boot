@@ -20,4 +20,4 @@ exclude = [
   "upstream/*",
 ]
 
-merge_only = ["local-ci", "local-row-boot"]
+merge_only = ["local-ci"]
