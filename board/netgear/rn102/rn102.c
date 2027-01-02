@@ -43,6 +43,10 @@ DECLARE_GLOBAL_DATA_PTR;
 					   BIT(23) | BIT(24) | BIT(25) | BIT(28)))
 #define RN102_GPP_OUT_ENA_HIGH		(~0)
 
+#define MVEBU_PMU_PWR_UP_POLARITY_REG	0x1c004
+#define MVEBU_PMU_PWR_UP_DELAY_REG	0x1c014
+#define RN102_PMU_PWR_UP_DELAY		16000
+
 static const u32 rn102_mpp_control[] = {
 	0x00011111,
 	0x00000000,
@@ -168,6 +172,15 @@ int board_init(void)
 	pwr_mng_ctrl_reg &= ~(BIT(17));		/* SDIO */
 	pwr_mng_ctrl_reg &= ~(BIT(25));		/* TDM */
 	reg_write(POWER_MNG_CTRL_REG, pwr_mng_ctrl_reg);
+
+	/*
+	 * Configure the PMU CPU power-up delay for deep idle wakeup.
+	 * The hardware reset default (256 cycles) is too short for the
+	 * CPU power rail to stabilize, causing Linux cpuidle deep idle
+	 * to hang on wakeup.
+	 */
+	reg_write(MVEBU_PMU_PWR_UP_POLARITY_REG, 0);
+	reg_write(MVEBU_PMU_PWR_UP_DELAY_REG, RN102_PMU_PWR_UP_DELAY);
 
 	return 0;
 }
